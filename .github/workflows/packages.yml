@@ -134,7 +134,8 @@ jobs:
 
       - name: Publish to GitHub Packages
         env:
-          PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUGET_API_KEY: ${{ secrets.GITHUB_TOKEN }}
+          NuGetPackageSourceCredentials_uno: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
         run: |
           version="$(jq -er .version package.json)"
           entry_package="dotnet/bin/packages/Cntryl.Uno.$version.nupkg"
@@ -144,6 +145,10 @@ jobs:
           for package in "${platform_packages[@]}"; do
             test -f "$package"
           done
+
+          config="$RUNNER_TEMP/uno-nuget.config"
+          printf '%s\n' '<configuration><packageSources><clear /></packageSources></configuration>' > "$config"
+          dotnet nuget add source "$PACKAGE_SOURCE" --name uno --configfile "$config"
 
           tag="v$version"
           git fetch --tags origin
@@ -155,7 +160,7 @@ jobs:
           fi
 
           for package in "${platform_packages[@]}" "$entry_package"; do
-            dotnet nuget push "$package" --source "$PACKAGE_SOURCE" --api-key "$PACKAGE_TOKEN" --skip-duplicate
+            dotnet nuget push "$package" --source uno --configfile "$config" --skip-duplicate
           done
 
       - name: Restore the published tool from GitHub Packages
