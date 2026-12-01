@@ -30,14 +30,14 @@ npm exec -- uno run -- node app.js
 
 ### .NET
 
-Requires the .NET 10 SDK or later. Extract the `uno-nuget-*` artifact from the
-[Build .NET Tool Packages workflow](https://github.com/cntryl/uno/actions/workflows/packages.yml)
-into a local feed directory. Commit the resulting tool manifest.
+Requires the .NET 10 SDK or later. Configure an authenticated NuGet source at
+`https://nuget.pkg.github.com/cntryl/index.json` and commit the resulting tool
+manifest. [GitHub Packages authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry#authenticating-to-github-packages)
 
 ```sh
 dotnet new tool-manifest # If the project needs a manifest
-dotnet tool install Cntryl.Uno --add-source /path/to/uno-feed
-dotnet tool restore --add-source /path/to/uno-feed # On a fresh checkout
+dotnet tool install Cntryl.Uno
+dotnet tool restore # On a fresh checkout
 dotnet tool run uno -- check
 dotnet tool run uno -- run -- dotnet run --project src/MyApp
 ```

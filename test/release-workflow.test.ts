@@ -5,10 +5,22 @@ import { describe, expect, test } from 'vite-plus/test';
 const darwinWorkflow = readFileSync('.github/workflows/darwin.yml', 'utf8');
 const linuxWorkflow = readFileSync('.github/workflows/linux.yml', 'utf8');
 const nativeWorkflow = readFileSync('.github/workflows/native.yml', 'utf8');
+const packagesWorkflow = readFileSync('.github/workflows/packages.yml', 'utf8');
 const publishWorkflow = readFileSync('.github/workflows/publish.yml', 'utf8');
 const windowsWorkflow = readFileSync('.github/workflows/windows.yml', 'utf8');
 
 describe('release artifact integrity', () => {
+  test('should publish the NuGet tool to GitHub Packages after validating a manual main run', () => {
+    expect(packagesWorkflow).toContain(
+      "publish:\n    needs: [ci, smoke]\n    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
+    );
+    expect(packagesWorkflow).toContain('packages: write');
+    expect(packagesWorkflow).toContain(
+      'https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json',
+    );
+    expect(packagesWorkflow).toContain('for package in "${platform_packages[@]}" "$entry_package"');
+  });
+
   test('should cancel superseded platform runs only within the same workflow and branch given the workflow files', () => {
     for (const [workflow, group] of [
       [nativeWorkflow, 'group: uno-native-${{ github.workflow }}-${{ github.ref }}'],
