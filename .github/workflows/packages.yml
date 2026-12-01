@@ -1,0 +1,94 @@
+name: Build .NET Tool Packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+
+  pack:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: native-*
+          path: ${{ runner.temp }}/uno-native
+
+      - name: Pack the native binaries as .NET tools
+        run: |
+          mkdir native
+          for artifact in "$RUNNER_TEMP"/uno-native/native-*; do
+            mv "$artifact" "native/${artifact##*/native-}"
+          done
+          dotnet pack dotnet/Cntryl.Uno.csproj --output dotnet/bin/packages
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: uno-nuget-${{ github.sha }}
+          path: dotnet/bin/packages/*.nupkg
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            runner: macos-15
+          - rid: osx-x64
+            runner: macos-15-intel
+          - rid: win-arm64
+            runner: windows-11-arm
+          - rid: win-x64
+            runner: windows-2025
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+          - rid: linux-x64
+            runner: ubuntu-24.04
+          - rid: linux-musl-arm64
+            runner: ubuntu-24.04-arm
+          - rid: linux-musl-x64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: uno-nuget-${{ github.sha }}
+          path: dotnet/bin/packages
+
+      - uses: actions/setup-dotnet@v6.1.0
+        if: ${{ !startsWith(matrix.rid, 'linux-musl-') }}
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v7.1.0
+        if: ${{ !startsWith(matrix.rid, 'linux-musl-') }}
+        with:
+          node-version-file: .node-version
+
+      - name: Restore and run the tool
+        if: ${{ !startsWith(matrix.rid, 'linux-musl-') }}
+        run: node scripts/verify-dotnet-tool.mjs dotnet/bin/packages ${{ matrix.rid }}
+
+      - name: Restore and run the tool on Alpine
+        if: startsWith(matrix.rid, 'linux-musl-')
+        run: |
+          docker run --rm --volume "$PWD:/repo:ro" --workdir /repo \
+            mcr.microsoft.com/dotnet/sdk:10.0-alpine sh -ec \
+            'apk add --no-cache nodejs && node scripts/verify-dotnet-tool.mjs dotnet/bin/packages "$1"' \
+            sh '${{ matrix.rid }}'

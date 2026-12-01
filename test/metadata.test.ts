@@ -53,10 +53,13 @@ describe('package metadata', () => {
     }
   });
 
-  test('should keep the centralized go and npm release versions aligned', () => {
+  test('should keep the Go, npm, and NuGet release versions aligned', () => {
     const source = readFileSync(path.join(repositoryRoot, 'internal/version/version.go'), 'utf8');
     const goVersion = source.match(/^const Current = "([^"]+)"$/m)?.[1];
+    const project = readFileSync(path.join(repositoryRoot, 'dotnet/Cntryl.Uno.csproj'), 'utf8');
+    const nugetVersion = project.match(/<Version>([^<]+)<\/Version>/)?.[1];
     expect(goVersion).toBe(packageJson.version);
+    expect(nugetVersion).toBe(packageJson.version);
   });
 
   test('should verify installed archives against package metadata without a stale version literal', () => {

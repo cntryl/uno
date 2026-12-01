@@ -1,6 +1,8 @@
 /node_modules/
 /dist/
 /native/
+/dotnet/bin/
+/dotnet/obj/
 *.tgz
 .env
 .env.*
