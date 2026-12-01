@@ -62,13 +62,16 @@ jobs:
         run: go vet ./...
 
       - name: Fuzz parser smoke tests
+        env:
+          # A count avoids a shutdown race in Go's time-limited fuzz runner.
+          FUZZ_ITERATIONS: 100000x
         run: |
-          go test ./internal/core/template -run=^$ -fuzz=^FuzzParseEnv$ -fuzztime=10s
-          go test ./internal/aws -run=^$ -fuzz=^FuzzParseReference$ -fuzztime=10s
-          go test ./internal/onepassword -run=^$ -fuzz=^FuzzParseReference$ -fuzztime=10s
-          go test ./internal/vault -run=^$ -fuzz=^FuzzParseReference$ -fuzztime=10s
-          go test ./internal/gcp -run=^$ -fuzz=^FuzzParseReference$ -fuzztime=10s
-          go test ./internal/azure -run=^$ -fuzz=^FuzzParse$ -fuzztime=10s
+          go test ./internal/core/template -run=^$ -fuzz=^FuzzParseEnv$ -fuzztime="$FUZZ_ITERATIONS"
+          go test ./internal/aws -run=^$ -fuzz=^FuzzParseReference$ -fuzztime="$FUZZ_ITERATIONS"
+          go test ./internal/onepassword -run=^$ -fuzz=^FuzzParseReference$ -fuzztime="$FUZZ_ITERATIONS"
+          go test ./internal/vault -run=^$ -fuzz=^FuzzParseReference$ -fuzztime="$FUZZ_ITERATIONS"
+          go test ./internal/gcp -run=^$ -fuzz=^FuzzParseReference$ -fuzztime="$FUZZ_ITERATIONS"
+          go test ./internal/azure -run=^$ -fuzz=^FuzzParse$ -fuzztime="$FUZZ_ITERATIONS"
 
       - name: Lint
         run: |
