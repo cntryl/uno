@@ -85,6 +85,7 @@ jobs:
         if: ${{ !startsWith(matrix.rid, 'linux-musl-') }}
         with:
           node-version-file: .node-version
+          package-manager-cache: false
 
       - name: Restore and run the tool
         if: ${{ !startsWith(matrix.rid, 'linux-musl-') }}
