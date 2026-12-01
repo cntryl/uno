@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const [feedPath, rid] = process.argv.slice(2);
-if (!feedPath || !rid) throw new Error('local NuGet feed path and expected RID are required');
+if (!feedPath || !rid) throw new Error('NuGet feed path or URL and expected RID are required');
 
-const feed = resolve(feedPath);
+const feed = feedPath.startsWith('https://') ? feedPath : resolve(feedPath);
 const version = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version;
@@ -19,6 +19,7 @@ const environment = {
   DOTNET_CLI_HOME: join(cwd, 'dotnet home'),
   DOTNET_CLI_TELEMETRY_OPTOUT: '1',
   DOTNET_NOLOGO: '1',
+  NUGET_HTTP_CACHE_PATH: join(cwd, 'http cache'),
   NUGET_PACKAGES: packages,
   UNO_TEMPLATE: template,
 };
@@ -36,6 +37,7 @@ try {
     config,
     `<configuration><packageSources><clear /></packageSources></configuration>`,
   );
+  dotnet(['nuget', 'add', 'source', feed, '--name', 'uno', '--configfile', config]);
   mkdirSync(join(cwd, '.config'));
   writeFileSync(
     join(cwd, '.config', 'dotnet-tools.json'),
@@ -45,7 +47,7 @@ try {
       tools: { 'cntryl.uno': { version, commands: ['uno'] } },
     }),
   );
-  dotnet(['tool', 'restore', '--configfile', config, '--add-source', feed]);
+  dotnet(['tool', 'restore', '--configfile', config]);
   const executable = rid.startsWith('win-') ? 'uno.exe' : 'uno';
   const installed = join(
     packages,

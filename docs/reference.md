@@ -312,3 +312,4 @@ With all eight native binaries staged under `native/`, create the matching
 NuGet packages with `dotnet pack dotnet/Cntryl.Uno.csproj --output dotnet/bin/packages`.
 The `packages.yml` workflow builds these binaries, collects the nine `.nupkg`
 files, and verifies a clean tool restore and launch on every supported target.
+Manual runs from `main` publish the validated packages to GitHub Packages.

@@ -21,7 +21,7 @@
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeUnoExecutable</TargetsForTfmSpecificContentInPackage>
 
     <PackageId>Cntryl.Uno</PackageId>
-    <Version>0.1.8</Version>
+    <Version>0.1.9</Version>
     <Authors>Cntryl</Authors>
     <Description>Copy existing secrets between explicit provider references or inject them into a child process.</Description>
     <RepositoryUrl>https://github.com/cntryl/uno</RepositoryUrl>
