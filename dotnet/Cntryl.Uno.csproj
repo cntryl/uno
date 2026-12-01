@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>uno</ToolCommandName>
+    <ToolCommandRunner>executable</ToolCommandRunner>
+    <ToolEntryPoint Condition="!$(RuntimeIdentifier.StartsWith('win-'))">uno</ToolEntryPoint>
+    <ToolEntryPoint Condition="$(RuntimeIdentifier.StartsWith('win-'))">uno.exe</ToolEntryPoint>
+    <RuntimeIdentifiers>osx-arm64;osx-x64;linux-arm64;linux-x64;linux-musl-arm64;linux-musl-x64;win-arm64;win-x64</RuntimeIdentifiers>
+
+    <!-- The SDK packages the prebuilt Go executable directly. -->
+    <IsPublishable>false</IsPublishable>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <UseAppHost>false</UseAppHost>
+    <SelfContained>false</SelfContained>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoBuild>true</NoBuild>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeUnoExecutable</TargetsForTfmSpecificContentInPackage>
+
+    <PackageId>Cntryl.Uno</PackageId>
+    <Version>0.1.8</Version>
+    <Authors>Cntryl</Authors>
+    <Description>Copy existing secrets between explicit provider references or inject them into a child process.</Description>
+    <RepositoryUrl>https://github.com/cntryl/uno</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <UnoNativeDirectory Condition="'$(UnoNativeDirectory)' == ''">$(MSBuildProjectDirectory)/../native</UnoNativeDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="../LICENSE" Pack="true" PackagePath="/" />
+    <UnoExecutable Include="osx-arm64" Path="darwin-arm64/uno" />
+    <UnoExecutable Include="osx-x64" Path="darwin-x64/uno" />
+    <UnoExecutable Include="linux-arm64" Path="linux-arm64-glibc/uno" />
+    <UnoExecutable Include="linux-x64" Path="linux-x64-glibc/uno" />
+    <UnoExecutable Include="linux-musl-arm64" Path="linux-arm64-musl/uno" />
+    <UnoExecutable Include="linux-musl-x64" Path="linux-x64-musl/uno" />
+    <UnoExecutable Include="win-arm64" Path="win32-arm64/uno.exe" />
+    <UnoExecutable Include="win-x64" Path="win32-x64/uno.exe" />
+  </ItemGroup>
+
+  <Target Name="IncludeUnoExecutable" Condition="'$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <SelectedUnoExecutable Include="@(UnoExecutable)" Condition="'%(UnoExecutable.Identity)' == '$(RuntimeIdentifier)'" />
+    </ItemGroup>
+    <Error Condition="'@(SelectedUnoExecutable)' == ''" Text="Unsupported Uno runtime identifier: $(RuntimeIdentifier)." />
+    <PropertyGroup>
+      <SelectedUnoPath>$(UnoNativeDirectory)/@(SelectedUnoExecutable->'%(Path)')</SelectedUnoPath>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(SelectedUnoPath)')" Text="Build the Uno executable for $(RuntimeIdentifier) before packing." />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(SelectedUnoPath)" PackagePath="tools/$(TargetFramework)/$(RuntimeIdentifier)/" />
+    </ItemGroup>
+  </Target>
+</Project>
