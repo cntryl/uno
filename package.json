@@ -32,8 +32,8 @@
     "prepack": "vp pack"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
-    "vite-plus": "1.8.0"
+    "@types/node": "26.6.12",
+    "vite-plus": "1.10.0"
   },
   "devEngines": {
     "packageManager": {
